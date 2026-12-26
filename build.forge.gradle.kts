@@ -136,10 +136,29 @@ minecraft {
 
 // Repositories for dependencies.
 repositories {
-    mavenCentral()
-    maven(fg.forgeMaven) // Forge.
-    maven(fg.minecraftLibsMaven) // Minecraft Libraries.
-    minecraft.mavenizer(this) // Minecraft.
+    // This comes first and does some ForgeGradle hacks.
+    minecraft.mavenizer(this) // Minecraft Mavenizer.
+
+    // Declare actual repositories.
+    maven("https://maven.minecraftforge.net/") { // Minecraft Forge. (aka Forge)
+        content {
+            includeGroupAndSubgroups("net.minecraftforge")
+            includeGroupAndSubgroups("cpw.mods") // FML. (by cpw)
+            includeGroupAndSubgroups("net.jodah") // TypeTools. (by jhalterman, forked)
+            includeGroupAndSubgroups("org.spongepowered") // Mixin.
+        }
+    }
+    maven("https://libraries.minecraft.net/") { // Mojang.
+        content {
+            includeGroupAndSubgroups("com.mojang")
+            includeGroupAndSubgroups("oshi-project") // Mojang-only artifact.
+            includeGroupAndSubgroups("at.yawk.lz4") // Mojang-patched builds probably to fix some vulnerability.
+            includeGroupAndSubgroups("net.java.dev.jna") // Mojang-patched builds probably to fix some vulnerability.
+            includeGroupAndSubgroups("org.lwjgl") // Mojang-patched builds for the "minecraft2shell" vulnerability.
+        }
+    }
+    maven("https://maven-central.storage-download.googleapis.com/maven2/") // Maven Central. (Mirror)
+    mavenCentral() // Maven Central. (Main)
 }
 
 // Dependencies.
@@ -218,8 +237,7 @@ sourceSets.main {
         templates(rootDir.resolve("src/main/java-templates"))
 
         // Expand compile-time variables.
-        val fallbackProvider = providers.gradleProperty("ru.vidtu.ias.debug")
-            .orElse(provider { "${gradle.taskGraph.allTasks.any { it.name == "runClient" }}" })
+        val fallbackProvider = providers.gradleProperty("ru.vidtu.ias.debug").orElse("false")
         property("debugAsserts", providers.gradleProperty("ru.vidtu.ias.debug.asserts").orElse(fallbackProvider))
         property("debugLogs", providers.gradleProperty("ru.vidtu.ias.debug.logs").orElse(fallbackProvider))
         property("version", "${version}")
@@ -308,7 +326,7 @@ tasks.withType<Jar> {
 if (mcp >= "1.20.6") {
     // Output into "build/libs" instead of "versions/<version>/build/libs".
     tasks.withType<Jar> {
-        destinationDirectory = rootProject.layout.buildDirectory.file("libs").get().asFile
+        destinationDirectory = rootDir.resolve("build/libs")
     }
 } else {
     // Rename. (remap)
@@ -334,6 +352,6 @@ if (mcp >= "1.20.6") {
 
     // Output remapped JAR into "build/libs" instead of "versions/<version>/build/libs".
     tasks.withType<RenameJar> {
-        output = rootProject.layout.buildDirectory.file("libs").get().asFile.resolve("IAS-${version}.jar")
+        output = rootDir.resolve("build/libs/IAS-${version}.jar")
     }
 }

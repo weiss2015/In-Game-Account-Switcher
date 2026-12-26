@@ -104,8 +104,33 @@ runs {
 
 // Repositories for dependencies.
 repositories {
-    mavenCentral()
-    maven("https://maven.neoforged.net/releases/") // NeoForge.
+    // By default, NeoGradle adds:
+    // 1. Local repos. (we don't touch them)
+    // 2. "MavenRepo" repo pointing to Maven central, we remove it to add it in the end later.
+    // 3. "maven" (unnamed) repo pointing to "libraries.minecraft.net". (we reconfigure it to use only some artifacts)
+    // 4. "Mojang LWJGL Free Type" repo pointing to "libraries.minecraft.net" only for lwjgl-freetype. (we don't touch it)
+    // 5. "NeoForm Maven" repo pointing to "maven.neoforged.net/releases".
+    named("maven") { // RECONFIGURE: Mojang.
+        content {
+            includeGroupAndSubgroups("com.mojang")
+            includeGroupAndSubgroups("at.yawk.lz4") // Mojang-patched builds probably to fix some vulnerability.
+            includeGroupAndSubgroups("net.java.dev.jna") // Mojang-patched builds probably to fix some vulnerability.
+            includeGroupAndSubgroups("org.lwjgl") // Mojang-patched builds for the "minecraft2shell" vulnerability.
+        }
+    }
+    named("NeoForm Maven") { // RECONFIGURE: NeoForged. (aka NeoForge)
+        content {
+            includeGroupAndSubgroups("net.neoforged")
+            includeGroupAndSubgroups("cpw.mods") // FML. (by cpw)
+            includeGroupAndSubgroups("net.minecraftforge") // Minecraft Forge. (aka Forge)
+            includeGroupAndSubgroups("org.spongepowered") // Mixin.
+        }
+    }
+    remove(getByName("MavenRepo")) // REMOVE: Maven Central. (Main)
+
+    // Declare actual repositories.
+    maven("https://maven-central.storage-download.googleapis.com/maven2/") // Maven Central. (Mirror)
+    mavenCentral() // Maven Central. (Main)
 }
 
 // Dependencies.
@@ -171,8 +196,7 @@ sourceSets.main {
         templates(rootDir.resolve("src/main/java-templates"))
 
         // Expand compile-time variables.
-        val fallbackProvider = providers.gradleProperty("ru.vidtu.ias.debug")
-            .orElse(provider { "${gradle.taskGraph.allTasks.any { it.name == "runClient" }}" })
+        val fallbackProvider = providers.gradleProperty("ru.vidtu.ias.debug").orElse("false")
         property("debugAsserts", providers.gradleProperty("ru.vidtu.ias.debug.asserts").orElse(fallbackProvider))
         property("debugLogs", providers.gradleProperty("ru.vidtu.ias.debug.logs").orElse(fallbackProvider))
         property("version", "${version}")
@@ -257,5 +281,5 @@ tasks.withType<Jar> {
 
 // Output into "build/libs" instead of "versions/<version>/build/libs".
 tasks.withType<Jar> {
-    destinationDirectory = rootProject.layout.buildDirectory.file("libs").get().asFile
+    destinationDirectory = rootDir.resolve("build/libs")
 }

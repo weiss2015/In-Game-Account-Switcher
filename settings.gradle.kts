@@ -31,18 +31,35 @@
 // Plugins.
 pluginManagement {
     repositories {
-        gradlePluginPortal()
-        maven("https://maven.fabricmc.net/") // Fabric.
-        maven("https://maven.minecraftforge.net/") // Forge.
-        maven("https://maven.neoforged.net/releases/") // NeoForge.
-        maven("https://maven.kikugie.dev/releases") // LoomX.
+        maven("https://maven.kikugie.dev/releases/") { // Stonecutter, LoomX (aka Loom Back Compat).
+            content {
+                includeGroupAndSubgroups("dev.kikugie")
+            }
+        }
+        maven("https://maven.fabricmc.net/") { // FabricMC. (aka Fabric)
+            content {
+                includeGroupAndSubgroups("net.fabricmc")
+            }
+        }
+        maven("https://maven.minecraftforge.net/") { // Minecraft Forge. (aka Forge)
+            content {
+                includeGroupAndSubgroups("net.minecraftforge")
+            }
+        }
+        maven("https://maven.neoforged.net/releases/") { // NeoForged. (aka NeoForge)
+            content {
+                includeGroupAndSubgroups("net.neoforged")
+            }
+        }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") // Maven Central. (Mirror)
+        gradlePluginPortal() // Gradle Plugin Portal + Maven Central.
     }
 }
 
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("dev.kikugie.stonecutter") version "0.10.1"
-    id("dev.kikugie.loom-back-compat") version "0.4.3"
+    id("dev.kikugie.loom-back-compat") version "0.4.4"
 }
 
 // Project.
